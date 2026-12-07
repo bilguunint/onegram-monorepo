@@ -606,7 +606,7 @@ class _GoldPriceBlock extends StatelessWidget {
                   child: Text(
                     wtr(product.unit, 'gold.card_hint', {
                       'grams':
-                          formatGrams(q?.minStepGrams ?? 0.1, product.unit),
+                          formatGrams(q?.step ?? 0.1, product.unit),
                     }),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -723,7 +723,7 @@ class _GoldPlanInfoCard extends StatelessWidget {
             AppInfoRow(
               icon: Icons.straighten_outlined,
               label: wtr(product.unit, 'gold.min_step'),
-              value: formatGrams(q.minStepGrams, product.unit),
+              value: formatGrams(q.step, product.unit),
             ),
             const AppDivider(),
             Text(

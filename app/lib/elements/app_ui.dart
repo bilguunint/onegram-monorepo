@@ -109,7 +109,21 @@ class AppPrimaryButton extends StatelessWidget {
                         Icon(icon, size: 18.0, color: fg),
                         const SizedBox(width: 8.0),
                       ],
-                      Text(label, style: AppText.button.copyWith(color: fg)),
+                      // Нарийн товчинд (2 товч зэрэгцсэн, томруулсан фонт) урт
+                      // шошго багтахгүй бол жижигрүүлнэ — overflow гаргахгүй.
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: AppText.button.copyWith(color: fg),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
           ),
@@ -373,15 +387,27 @@ class AppSheet extends StatelessWidget {
     super.key,
     required this.child,
     this.title,
+    this.footer,
     this.padding = const EdgeInsets.fromLTRB(20.0, 8.0, 20.0, 24.0),
   });
 
   final Widget child;
   final String? title;
+
+  /// Доор ҮРГЭЛЖ харагдах хэсэг (зөвшөөрлийн чагт, товчнууд). Өгвөл [child]
+  /// нь гүйлгэгддэг болж, sheet-ийн нийт өндөр дэлгэцэд багтахаар хязгаарлагдана
+  /// — жижиг дэлгэц, томруулсан фонттой утсанд ч footer далдлагдахгүй.
+  final Widget? footer;
   final EdgeInsetsGeometry padding;
+
+  /// Footer-тэй sheet-ийн дээд өндөр: дэлгэцийн 92% (дээд талд статус мөрний
+  /// зай үлдээнэ). Гар гарсан үеийн зай [padding]-д орсон байдаг.
+  static double maxHeightFor(BuildContext context) =>
+      MediaQuery.of(context).size.height * 0.92;
 
   @override
   Widget build(BuildContext context) {
+    if (footer != null) return _buildPinned(context);
     return Container(
       decoration: BoxDecoration(
         color: CustomColors.surface,
@@ -415,6 +441,95 @@ class AppSheet extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPinned(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeightFor(context)),
+      child: Container(
+        decoration: BoxDecoration(
+          color: CustomColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
+          border: Border.all(color: CustomColors.surfaceBorder),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: padding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.0,
+                    height: 4.0,
+                    margin: const EdgeInsets.only(bottom: 12.0),
+                    decoration: BoxDecoration(
+                      color: CustomColors.textTertiary,
+                      borderRadius: BorderRadius.circular(2.0),
+                    ),
+                  ),
+                ),
+                if (title != null) ...[
+                  Text(
+                    title!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.sectionTitle.copyWith(fontSize: 18.0),
+                  ),
+                  const SizedBox(height: 10.0),
+                ],
+                // Багтахгүй агуулга энд гүйлгэгдэнэ; footer хэзээ ч шахагдахгүй.
+                Flexible(child: _SheetScrollArea(child: child)),
+                const SizedBox(height: 10.0),
+                // Туйлын намхан дэлгэцэд footer өөрөө sheet-ээс өндөр гарвал
+                // (маш том фонт) дотроо гүйлгэгдэнэ — хэзээ ч overflow болохгүй.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: maxHeightFor(context) * 0.55,
+                  ),
+                  child: SingleChildScrollView(child: footer!),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [AppSheet]-ийн гүйлгэдэг хэсэг: scrollbar нь үргэлж харагдана (доор агуулга
+/// үргэлжилж байгааг илтгэнэ).
+class _SheetScrollArea extends StatefulWidget {
+  const _SheetScrollArea({required this.child});
+  final Widget child;
+
+  @override
+  State<_SheetScrollArea> createState() => _SheetScrollAreaState();
+}
+
+class _SheetScrollAreaState extends State<_SheetScrollArea> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _controller,
+        padding: const EdgeInsets.only(right: 6.0),
+        child: widget.child,
       ),
     );
   }

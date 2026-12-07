@@ -168,6 +168,12 @@ class ProductPurchase extends Equatable {
   final double totalGrams;
   final double paidGrams;
   final double dailyGrams;
+
+  /// Сүүлд төлсөн хэмжээ (гр/лан); 0 бол хараахан бичигдээгүй.
+  final double lastPaidGrams;
+
+  /// Дараагийн төлбөрийн анхдагч хэмжээ: сүүлд төлсөн, үгүй бол өдрийн хэмжээ.
+  double get defaultPayGrams => lastPaidGrams > 0 ? lastPaidGrams : dailyGrams;
   final int estimatedDays;
 
   /// Жингийн нэгж: 'gr' (алт) | 'lan' (мөнгө).
@@ -216,6 +222,7 @@ class ProductPurchase extends Equatable {
     this.totalGrams = 0,
     this.paidGrams = 0,
     this.dailyGrams = 0,
+    this.lastPaidGrams = 0,
     this.estimatedDays = 0,
     this.unit = 'gr',
   });
@@ -257,6 +264,7 @@ class ProductPurchase extends Equatable {
       totalGrams: (map['total_grams'] as num?)?.toDouble() ?? 0,
       paidGrams: (map['paid_grams'] as num?)?.toDouble() ?? 0,
       dailyGrams: (map['daily_grams'] as num?)?.toDouble() ?? 0,
+      lastPaidGrams: (map['last_paid_grams'] as num?)?.toDouble() ?? 0,
       estimatedDays: _toInt(map['estimated_days']),
       unit: map['unit'] == 'lan' ? 'lan' : 'gr',
     );

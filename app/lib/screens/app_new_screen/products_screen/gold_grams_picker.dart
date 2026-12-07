@@ -5,7 +5,8 @@ import 'package:onegrgold/screens/app_new_screen/products_screen/product_format.
 import 'package:onegrgold/style/app_text.dart';
 import 'package:onegrgold/style/colors.dart';
 
-/// Граммын сонголт: хурдан chip-үүд (0.1 / 0.2 / 0.3 / 0.5 / 1 / бүгд) ба
+/// Граммын сонголт: хурдан chip-үүд (0.01 / 0.05 / 0.1 / 0.2 / 0.3 / 0.5 / 1 /
+/// бүгд — серверийн step_options) ба
 /// −/+ алхам. Бүх тооцоо САНТИГРАММ (0.01 гр) бүхэл тоогоор — float алдаагүй.
 class GoldGramsPicker extends StatelessWidget {
   /// Одоогийн сонголт (гр).
@@ -25,6 +26,9 @@ class GoldGramsPicker extends StatelessWidget {
 
   /// Нэгж: 'gr' | 'lan'.
   final String unit;
+
+  /// Chip-үүдийн утга (гр/лан). Хоосон бол анхдагч 0.1 / 0.2 / 0.3 / 0.5 / 1.
+  final List<double> options;
   final ValueChanged<double> onChanged;
 
   const GoldGramsPicker({
@@ -36,7 +40,10 @@ class GoldGramsPicker extends StatelessWidget {
     this.showAll = false,
     this.showStepper = true,
     this.unit = 'gr',
+    this.options = const [],
   });
+
+  static const List<int> _defaultPresetCgs = [10, 20, 30, 50, 100];
 
   static int _cg(double g) => (g * 100).round();
   static double _g(int cg) => cg / 100;
@@ -45,7 +52,7 @@ class GoldGramsPicker extends StatelessWidget {
   /// бага бол тэр үлдсэнийг зөвшөөрнө (серверийн normalizeGramsCg-тэй ижил).
   static double clampGrams(double g, double max, double step) {
     final maxCg = _cg(max);
-    final stepCg = _cg(step);
+    final stepCg = _cg(step) < 1 ? 1 : _cg(step);
     var cg = _cg(g);
     if (cg >= maxCg) return _g(maxCg);
     if (cg < stepCg) cg = stepCg;
@@ -56,15 +63,14 @@ class GoldGramsPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxCg = _cg(max);
-    final stepCg = _cg(step);
+    final stepCg = _cg(step) < 1 ? 1 : _cg(step);
     final curCg = _cg(value);
-    final presets = <int>[
-      10,
-      20,
-      30,
-      50,
-      100,
-    ].where((cg) => cg % stepCg == 0 && cg < maxCg).toList();
+    final source = options.isEmpty
+        ? _defaultPresetCgs
+        : (options.map(_cg).toSet().toList()..sort());
+    final presets = source
+        .where((cg) => cg >= stepCg && cg % stepCg == 0 && cg < maxCg)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

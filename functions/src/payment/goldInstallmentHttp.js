@@ -37,7 +37,7 @@ const GRAMS_ERRORS = {
 function gramsError(err, settings, K) {
   const t = GRAMS_ERRORS[err.message];
   return t ?
-    t.replace("{step}", String(settings.min_step_grams))
+    t.replace("{step}", String(G.toG(G.payStepCg(settings))))
       .replace("{unit}", (K || G.KINDS.gold_jewelry).unitLabel) :
     null;
 }
@@ -103,7 +103,11 @@ exports.quoteGoldInstallment = onRequest(opts, async (req, res) => {
         price_per_gram: Math.round(G.pricePerGram(rate, settings)),
         labor_per_gram: settings.labor_per_gram,
         tax_percent: settings.tax_percent,
+        // min_step_grams: хуучин апп (≤2.1.4) уншина — өөрчлөхгүй.
         min_step_grams: settings.min_step_grams,
+        // Шинэ апп: хамгийн бага алхам ба сонголтын товчнууд.
+        pay_step_grams: G.toG(G.payStepCg(settings)),
+        step_options: G.stepOptions(settings),
         ...(K.kind === "silver_jewelry" && item ?
           { full_price: Math.round(G.silverFullPriceExact(settings.silver, item)) } :
           {}),
@@ -278,7 +282,7 @@ exports.createGoldInstallmentPayment = onRequest(opts, async (req, res) => {
       const { settings, rate } = await G.loadPricing(db, K.kind, item);
       let cg;
       try {
-        cg = G.normalizeGramsCg(Number(gramsRaw != null ? gramsRaw : p.daily_grams), remainingCg, settings);
+        cg = G.normalizeGramsCg(Number(gramsRaw != null ? gramsRaw : G.defaultPayGrams(p)), remainingCg, settings);
       } catch (e) {
         const msg = gramsError(e, settings, K);
         if (!msg) throw e;

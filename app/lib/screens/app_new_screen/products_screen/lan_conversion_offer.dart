@@ -174,47 +174,56 @@ class _ConfirmDialogState extends State<_ConfirmDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(tr('silver.convert_confirm_title'),
           style: AppText.sectionTitle.copyWith(fontSize: 17)),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            point(tr('silver.convert_point_percent', {
-              'percent': c.progressPercent.toStringAsFixed(1),
-              'paid': formatGrams(c.paidLan, 'lan'),
-              'total': formatGrams(c.totalLan, 'lan'),
-            })),
-            point(tr('silver.convert_point_remaining', {
-              'remaining': formatGrams(c.remainingLan, 'lan'),
-              'price': formatMNT(c.pricePerLan),
-              'amount': formatMNT(c.newRemainingAmount),
-            })),
-            point(tr('silver.convert_point_floating')),
-            point(tr('silver.convert_point_cancel', {
-              'paid': formatMNT(c.paidAmount),
-              'percent': c.cancelFeePercent,
-            })),
-            point(tr('silver.convert_point_final')),
-            const SizedBox(height: 4),
-            InkWell(
-              onTap: () => setState(() => _agreed = !_agreed),
-              child: Row(
+      // Нөхцөлүүд гүйлгэгдэнэ; зөвшөөрлийн чагт доор ҮРГЭЛЖ харагдана.
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Checkbox(
-                    value: _agreed,
-                    activeColor: CustomColors.accent,
-                    checkColor: Colors.black,
-                    onChanged: (v) => setState(() => _agreed = v ?? false),
-                  ),
-                  Expanded(
-                    child: Text(tr('silver.convert_agree'),
-                        style: AppText.body.copyWith(fontSize: 13)),
-                  ),
+                  point(tr('silver.convert_point_percent', {
+                    'percent': c.progressPercent.toStringAsFixed(1),
+                    'paid': formatGrams(c.paidLan, 'lan'),
+                    'total': formatGrams(c.totalLan, 'lan'),
+                  })),
+                  point(tr('silver.convert_point_remaining', {
+                    'remaining': formatGrams(c.remainingLan, 'lan'),
+                    'price': formatMNT(c.pricePerLan),
+                    'amount': formatMNT(c.newRemainingAmount),
+                  })),
+                  point(tr('silver.convert_point_floating')),
+                  point(tr('silver.convert_point_cancel', {
+                    'paid': formatMNT(c.paidAmount),
+                    'percent': c.cancelFeePercent,
+                  })),
+                  point(tr('silver.convert_point_final')),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          InkWell(
+            onTap: () => setState(() => _agreed = !_agreed),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: _agreed,
+                  activeColor: CustomColors.accent,
+                  checkColor: Colors.black,
+                  onChanged: (v) => setState(() => _agreed = v ?? false),
+                ),
+                Expanded(
+                  child: Text(tr('silver.convert_agree'),
+                      style: AppText.body.copyWith(fontSize: 13)),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       actions: [
         TextButton(

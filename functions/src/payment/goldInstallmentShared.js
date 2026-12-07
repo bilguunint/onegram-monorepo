@@ -69,8 +69,50 @@ const SILVER_SETTINGS_DOC = "system_config/silver_jewelry";
 const DEFAULT_SETTINGS = {
   labor_per_gram: 60000, // ажлын хөлс ₮/гр
   tax_percent: 20, // татвар, ханш дээр нэмэгдэнэ
-  min_step_grams: 0.1, // хамгийн бага алхам
+  min_step_grams: 0.1, // хуучин аппд (≤2.1.4) харагдах алхам — ХӨНДӨХГҮЙ
+  pay_step_grams: 0.01, // серверийн хүлээн авах хамгийн бага алхам (шинэ апп)
 };
+
+// Шинэ аппын сонголтын товчнууд (гр / лан). Алхмын үржвэр биш нь хасагдана.
+const STEP_OPTION_CGS = [1, 5, 10, 20, 30, 50, 100];
+
+/**
+ * Төлбөрийн хамгийн бага алхам (сантиграмм). pay_step_grams тохируулаагүй
+ * (хуучин тохиргоо) бол min_step_grams. Хамгийн багадаа 1 (0.01).
+ * @param {object} settings - loadSettings()/loadPricing()-ийн settings
+ * @return {number} сантиграмм
+ */
+function payStepCg(settings) {
+  const pay = toCgSafe(settings && settings.pay_step_grams);
+  const legacy = toCgSafe(settings && settings.min_step_grams);
+  const cg = pay > 0 ? pay : legacy;
+  return cg > 0 ? cg : 1;
+}
+function toCgSafe(g) {
+  const n = Math.round(Number(g) * 100);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Дараагийн төлбөрийн анхдагч хэмжээ: сүүлд төлсөн хэмжээ, байхгүй бол
+ * гэрээний өдрийн хэмжээ.
+ * @param {object} p - product_purchases баримтын өгөгдөл
+ * @return {number} гр / лан
+ */
+function defaultPayGrams(p) {
+  const last = Number(p && p.last_paid_grams);
+  return Number.isFinite(last) && last > 0 ? last : Number(p && p.daily_grams);
+}
+
+/**
+ * Шинэ аппд харуулах сонголтууд (гр / лан), алхмын үржвэрүүд.
+ * @param {object} settings - settings
+ * @return {number[]} сонголтууд
+ */
+function stepOptions(settings) {
+  const step = payStepCg(settings);
+  return STEP_OPTION_CGS.filter((cg) => cg % step === 0).map((cg) => cg / 100);
+}
 
 // грамм ↔ сантиграмм
 const toCg = (g) => Math.round(Number(g) * 100);
@@ -83,11 +125,13 @@ async function loadSettings(db) {
     labor_per_gram: Number(d.labor_per_gram),
     tax_percent: Number(d.tax_percent),
     min_step_grams: Number(d.min_step_grams),
+    pay_step_grams: Number(d.pay_step_grams),
   };
   for (const k of Object.keys(DEFAULT_SETTINGS)) {
     if (!Number.isFinite(s[k]) || s[k] < 0) s[k] = DEFAULT_SETTINGS[k];
   }
   if (s.min_step_grams <= 0) s.min_step_grams = DEFAULT_SETTINGS.min_step_grams;
+  if (s.pay_step_grams <= 0) s.pay_step_grams = DEFAULT_SETTINGS.pay_step_grams;
   return s;
 }
 
@@ -150,12 +194,15 @@ function parseSilverConfig(d) {
     return Number.isFinite(n) && n >= 0 ? n : def;
   };
   const step = Number(data.min_step_lan);
+  const payStep = Number(data.pay_step_lan);
   return {
     price_per_lan: perLan,
     box_price: pos(data.box_price, 0),
     markup_percent: pos(data.markup_percent, 10),
     vat_percent: pos(data.vat_percent, 10),
     min_step_lan: Number.isFinite(step) && step > 0 ? step : 0.1,
+    // Серверийн хүлээн авах хамгийн бага алхам (шинэ апп); анхдагч 0.01 лан.
+    pay_step_lan: Number.isFinite(payStep) && payStep > 0 ? payStep : 0.01,
   };
 }
 
@@ -187,6 +234,7 @@ async function loadPricing(db, kind, item) {
         labor_per_gram: 0,
         tax_percent: 0,
         min_step_grams: cfg.min_step_lan,
+        pay_step_grams: cfg.pay_step_lan,
         silver: cfg,
       },
       rate,
@@ -239,7 +287,8 @@ function quoteGrams(grams, rate, settings) {
 }
 
 /**
- * Хэрэглэгчийн сонгосон граммыг шалгаж засна: 0.1-ийн үржвэр, үлдсэнээс
+ * Хэрэглэгчийн сонгосон граммыг шалгаж засна: төлбөрийн алхмын (payStepCg,
+ * анхдагч 0.01) үржвэр, үлдсэнээс
  * хэтрэхгүй; үлдсэн нь алхмаас бага бол тэр үлдсэнийг л зөвшөөрнө.
  * @param {number} requestedGrams - хэрэглэгчийн хүссэн грамм
  * @param {number} remainingCg - үлдсэн сантиграмм
@@ -247,7 +296,7 @@ function quoteGrams(grams, rate, settings) {
  * @return {number} сантиграмм
  */
 function normalizeGramsCg(requestedGrams, remainingCg, settings) {
-  const stepCg = toCg(settings.min_step_grams);
+  const stepCg = payStepCg(settings);
   const cg = toCg(requestedGrams);
   if (!Number.isFinite(cg) || cg <= 0) throw new Error("INVALID_GRAMS");
   if (cg >= remainingCg) return remainingCg; // бүгдийг нь (эсвэл илүү) → үлдсэн
@@ -392,6 +441,9 @@ async function applyPaidGoldInvoice(db, pendingRef, opts = {}) {
       ],
       updated_at: admin.firestore.FieldValue.serverTimestamp(),
     };
+    // Сүүлд төлсөн хэмжээ — шинэ апп дараагийн төлбөрийн анхдагч утга болгоно
+    // (daily_grams буюу гэрээний хэмнэл, хугацааг хөндөхгүй).
+    if (creditCg > 0) update.last_paid_grams = toG(creditCg);
     if (completed && p.status !== "completed") {
       update.status = "completed";
       update.completed_at = admin.firestore.FieldValue.serverTimestamp();
@@ -436,6 +488,9 @@ module.exports = {
   INVOICE_TYPE_INIT,
   DEFAULT_SETTINGS,
   toCg,
+  payStepCg,
+  stepOptions,
+  defaultPayGrams,
   toG,
   loadSettings,
   loadGoldRate,

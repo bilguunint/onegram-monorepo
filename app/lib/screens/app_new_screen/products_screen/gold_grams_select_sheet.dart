@@ -55,7 +55,7 @@ class _GoldGramsSelectSheetState extends State<GoldGramsSelectSheet> {
         _grams = GoldGramsPicker.clampGrams(
           widget.dailyGrams > 0 ? widget.dailyGrams : q.minStepGrams,
           widget.remainingGrams,
-          q.minStepGrams,
+          q.step,
         );
       });
     } catch (e) {
@@ -68,6 +68,13 @@ class _GoldGramsSelectSheetState extends State<GoldGramsSelectSheet> {
     final q = _quote;
     return AppSheet(
       title: wtr(widget.unit, 'gold.pay_grams_title'),
+      // "Төлөх" товч доор тогтмол; сонголтууд багтахгүй бол гүйлгэгдэнэ.
+      footer: q == null
+          ? null
+          : AppPrimaryButton(
+              label: tr('purchase.pay'),
+              onPressed: () => Navigator.of(context).pop(_grams),
+            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +112,8 @@ class _GoldGramsSelectSheetState extends State<GoldGramsSelectSheet> {
             GoldGramsPicker(
               value: _grams,
               max: widget.remainingGrams,
-              step: q.minStepGrams,
+              step: q.step,
+              options: q.stepOptions,
               showAll: true,
               unit: widget.unit,
               onChanged: (g) => setState(() => _grams = g),
@@ -128,11 +136,6 @@ class _GoldGramsSelectSheetState extends State<GoldGramsSelectSheet> {
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 14),
-            AppPrimaryButton(
-              label: tr('purchase.pay'),
-              onPressed: () => Navigator.of(context).pop(_grams),
             ),
           ],
         ],

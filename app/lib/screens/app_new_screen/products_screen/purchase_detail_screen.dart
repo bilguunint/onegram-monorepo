@@ -99,7 +99,8 @@ class _PurchaseDetailViewState extends State<PurchaseDetailView> {
       isScrollControlled: true,
       builder: (_) => GoldGramsSelectSheet(
         remainingGrams: purchase.remainingGrams,
-        dailyGrams: purchase.dailyGrams,
+        // Анхдагч: сүүлд төлсөн хэмжээ (байхгүй бол гэрээний өдрийн хэмжээ).
+        dailyGrams: purchase.defaultPayGrams,
         unit: purchase.unit,
         productId: purchase.productId,
       ),

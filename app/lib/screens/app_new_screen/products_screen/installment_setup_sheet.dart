@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:onegrgold/elements/app_ui.dart';
-import 'package:onegrgold/elements/terms_accept_checkbox.dart';
-import 'package:onegrgold/elements/terms_content.dart';
+import 'package:onegrgold/elements/installment_terms_parts.dart';
 import 'package:onegrgold/l10n/app_locale.dart';
 import 'package:onegrgold/models/product_model.dart';
 import 'package:onegrgold/screens/app_new_screen/products_screen/product_format.dart';
@@ -45,7 +44,15 @@ class _InstallmentSetupSheetState extends State<InstallmentSetupSheet> {
         20,
         8,
         20,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      // Зөвшөөрлийн чагт ба товчнууд доор ҮРГЭЛЖ харагдана; бусад нь гүйлгэгдэнэ.
+      footer: InstallmentTermsFooter(
+        accepted: _termsAccepted,
+        onAcceptedChanged: (v) => setState(() => _termsAccepted = v),
+        onCancel: () => Navigator.of(context).pop(null),
+        onConfirm:
+            _termsAccepted ? () => Navigator.of(context).pop(_months) : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -96,60 +103,7 @@ class _InstallmentSetupSheetState extends State<InstallmentSetupSheet> {
           ),
 
           const SizedBox(height: 16),
-
-          // Terms of service
-          Text(tr('purchase.terms_title'), style: AppText.sectionTitle),
-          const SizedBox(height: 10),
-          Container(
-            constraints: const BoxConstraints(maxHeight: 160),
-            decoration: BoxDecoration(
-              color: CustomColors.surfaceAlt,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: CustomColors.surfaceBorder),
-            ),
-            padding: const EdgeInsets.all(12),
-            child: const Scrollbar(
-              child: SingleChildScrollView(
-                // Firestore terms/installment — админаас удирдана.
-                child: TermsContent(
-                  termsKey: 'installment',
-                  compact: true,
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-          // Acceptance checkbox — анх удаа чагтлахад гарын үсэг зуруулна.
-          TermsAcceptCheckbox(
-            termsKey: 'installment',
-            value: _termsAccepted,
-            onChanged: (v) => setState(() => _termsAccepted = v),
-            label: tr('purchase.terms_accept'),
-            labelStyle: AppText.body.copyWith(fontSize: 13),
-          ),
-
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: AppPrimaryButton(
-                  label: tr('common.cancel'),
-                  outlined: true,
-                  onPressed: () => Navigator.of(context).pop(null),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AppPrimaryButton(
-                  label: tr('common.confirm'),
-                  onPressed: _termsAccepted
-                      ? () => Navigator.of(context).pop(_months)
-                      : null,
-                ),
-              ),
-            ],
-          ),
+          const InstallmentTermsBox(),
         ],
       ),
     );

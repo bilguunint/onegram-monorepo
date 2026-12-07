@@ -302,6 +302,13 @@ class ProductRepository {
       laborPerGram: (body['labor_per_gram'] as num?)?.toInt() ?? 0,
       taxPercent: (body['tax_percent'] as num?)?.toDouble() ?? 0,
       minStepGrams: (body['min_step_grams'] as num?)?.toDouble() ?? 0.1,
+      payStepGrams: (body['pay_step_grams'] as num?)?.toDouble(),
+      stepOptions: (body['step_options'] as List?)
+              ?.whereType<num>()
+              .map((e) => e.toDouble())
+              .where((e) => e > 0)
+              .toList() ??
+          const [],
       unit: body['unit'] == 'lan' ? 'lan' : 'gr',
     );
   }
@@ -556,7 +563,15 @@ class GoldQuote {
   final int pricePerGram;
   final int laborPerGram;
   final double taxPercent;
+  /// Хуучин алхам (0.1) — анхдагч сонголтод ашиглана.
   final double minStepGrams;
+
+  /// Серверийн хүлээн авах хамгийн бага алхам (0.01). Сервер илгээгээгүй
+  /// (хуучин сервер) бол null → [minStepGrams].
+  final double? payStepGrams;
+
+  /// Сонголтын товчнууд (0.01, 0.05, 0.1 …). Хоосон бол picker-ийн анхдагч.
+  final List<double> stepOptions;
 
   /// 'gr' | 'lan'
   final String unit;
@@ -567,8 +582,16 @@ class GoldQuote {
     required this.laborPerGram,
     required this.taxPercent,
     required this.minStepGrams,
+    this.payStepGrams,
+    this.stepOptions = const [],
     this.unit = 'gr',
   });
+
+  /// Сонгож болох хамгийн бага алхам.
+  double get step {
+    final p = payStepGrams;
+    return p != null && p > 0 && p <= minStepGrams ? p : minStepGrams;
+  }
 
   /// Серверийн quoteGrams-тэй ижил: round(1 гр үнэ × грамм).
   int amountFor(double grams) => (pricePerGram * grams).round();
