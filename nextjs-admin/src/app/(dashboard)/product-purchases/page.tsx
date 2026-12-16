@@ -192,6 +192,34 @@ export default function ProductPurchasesPage() {
     setPage(1);
   };
 
+  // Sums over the WHOLE filtered list (every page), shown in the table footer
+  // under the "Төлсөн / Нийт" column. Gram/lan plans have no fixed MNT total,
+  // so their totals are summed by weight unit instead.
+  const filteredTotals = useMemo(() => {
+    let paid = 0;
+    let price = 0;
+    const cg = (n: unknown) => Math.round(Number(n || 0) * 100);
+    const weight = { гр: { paid: 0, total: 0 }, лан: { paid: 0, total: 0 } };
+    for (const p of filtered) {
+      paid += Number(p.paid_amount || 0);
+      if (isGoldPurchase(p)) {
+        const w = weight[purchaseUnitLabel(p) as "гр" | "лан"];
+        w.paid += cg(p.paid_grams);
+        w.total += cg(p.total_grams);
+      } else {
+        price += Number(p.total_price || 0);
+      }
+    }
+    const weights = (["гр", "лан"] as const)
+      .filter((u) => weight[u].total > 0)
+      .map((u) => ({
+        unit: u,
+        paid: weight[u].paid / 100,
+        total: weight[u].total / 100,
+      }));
+    return { paid, price, weights };
+  }, [filtered]);
+
   const totalItems = sorted.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -734,6 +762,34 @@ export default function ProductPurchasesPage() {
                     );
                   })}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-border-light bg-muted/30">
+                    <td
+                      colSpan={2}
+                      className="px-2 py-2 text-[12px] font-medium text-muted-foreground"
+                    >
+                      Нийт нийлбэр ({fmtInt(totalItems)} худалдан авалт
+                      {statusFilter || search.trim() ? ", шүүлтүүрээр" : ""})
+                    </td>
+                    <td className="px-2 py-2 text-right tabular-nums">
+                      <div className="font-semibold text-primary-600">
+                        {formatPriceMNT(filteredTotals.paid)}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {formatPriceMNT(filteredTotals.price)}
+                      </div>
+                      {filteredTotals.weights.map((w) => (
+                        <div
+                          key={w.unit}
+                          className="text-[11px] text-muted-foreground"
+                        >
+                          {fmtInt(w.paid)}/{fmtInt(w.total)} {w.unit}
+                        </div>
+                      ))}
+                    </td>
+                    <td colSpan={canSeeActions || canDeliver ? 4 : 3} />
+                  </tr>
+                </tfoot>
               </table>
             </div>
           )}
