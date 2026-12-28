@@ -1,0 +1,4 @@
+{
+  "hosting": { "site": "gramm-admin-999", "public": "deploy/hosting-empty", "ignore": ["**/.*"],
+    "rewrites": [{ "source": "**", "run": { "serviceId": "onegram-admin", "region": "asia-southeast1" } }] }
+}
