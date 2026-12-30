@@ -89,6 +89,39 @@ export type InvestorMetrics = {
   redemptionPct: number;
 };
 
+export type DormancyRow = {
+  label: string;
+  users: number;
+  grams: number;
+};
+
+export type LastOpenedRow = DormancyRow & {
+  /** Энэ бүлгийн дотроос алтандаа 6+ сар хөдөлгөөн хийгээгүй хэрэглэгч */
+  dormant6m: number;
+};
+
+/**
+ * Одоо алттай хэрэглэгчдийн алтандаа сүүлд хийсэн хөдөлгөөн (худалдан авалт,
+ * авалт/зарах хүсэлт, бэлэг илгээх/хүлээн авах) ба аппаа сүүлд нээсэн огноо.
+ */
+export type DormancyReport = {
+  holders: number;
+  grams: number;
+  /** "N+ сар хөдөлгөөнгүй" — хуримтлагдсан (3+ сар дотор 6+ сар орно) */
+  thresholds: (DormancyRow & { minDays: number })[];
+  /** Давхцалгүй бүлгүүд */
+  buckets: DormancyRow[];
+  /** Алтны гүйлгээ олдоогүй (хуучин системээс шилжсэн г.м.) үлдэгдэлтэй */
+  noRecord: { users: number; grams: number };
+  lastOpened: {
+    /** last_opened_at бүртгэж эхэлсэн хамгийн эрт огноо (YYYY-MM-DD) */
+    trackedSince: string | null;
+    rows: LastOpenedRow[];
+  };
+  /** 6+ сар хөдөлгөөнгүй БӨГӨӨД 90+ хоног (эсвэл бүртгэл эхэлснээс хойш) апп нээгээгүй */
+  dormantAndAway: { users: number; grams: number };
+};
+
 export type GoldReserveReport = {
   computedAt: string; // ISO
   dataFrom: string; // YYYY-MM-DD (эхний захиалга)
@@ -137,6 +170,7 @@ export type GoldReserveReport = {
   top10Sum: number;
   top100Share: number; // %
   peakMonth: { month: string; wd: number; phys: number } | null;
+  dormancy: DormancyReport;
 };
 
 export type GoldReserveResponse = {

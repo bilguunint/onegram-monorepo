@@ -20,6 +20,7 @@ import {
 import {
   fetchGoldReserveReport,
   sumBuckets,
+  type DormancyReport,
   type GoldReserveReport,
   type MonthRow,
 } from "@/lib/report/goldReserve";
@@ -525,8 +526,11 @@ export default function GoldReserveReportPage() {
             </p>
           </SectionCard>
 
-          {/* ---- 6. Дүгнэлт ---- */}
-          <SectionCard title="6. Дүгнэлт">
+          {/* ---- 6. Хөдөлгөөнгүй алт ба апп нээлт ---- */}
+          {d.dormancy && <DormancySection dm={d.dormancy} />}
+
+          {/* ---- 7. Дүгнэлт ---- */}
+          <SectionCard title="7. Дүгнэлт">
             <div className="space-y-4 text-[13px] leading-relaxed text-foreground">
               <div>
                 <h4 className="font-semibold">&quot;Байх ёстой нөөц&quot; гэж юу вэ?</h4>
@@ -667,5 +671,147 @@ export default function GoldReserveReportPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Одоо алттай хэрэглэгчид алтандаа хэр удаан хөдөлгөөн хийгээгүй, аппаа хэзээ нээсэн. */
+function DormancySection({ dm }: { dm: DormancyReport }) {
+  const share = (n: number) => pct(n, dm.holders, 0);
+  const gShare = (n: number) => pct(n, dm.grams, 0);
+  const avg = (gr: number, u: number) => (u ? `${(gr / u).toFixed(1)} г` : "—");
+  const notOpened = (labels: string[]) =>
+    dm.lastOpened.rows
+      .filter((r) => labels.includes(r.label))
+      .reduce((acc, r) => ({ users: acc.users + r.users, grams: acc.grams + r.grams }), { users: 0, grams: 0 });
+  const away30 = notOpened(["1–3 сар", "3–6 сар", "6 сараас дээш", "Бүртгэлгүй"]);
+  const away90 = notOpened(["3–6 сар", "6 сараас дээш", "Бүртгэлгүй"]);
+  const noneRow = dm.lastOpened.rows.find((r) => r.label === "Бүртгэлгүй");
+  const since = dm.lastOpened.trackedSince ? dateLabel(dm.lastOpened.trackedSince) : "—";
+
+  return (
+    <SectionCard
+      title="6. Алтаа хөдөлгөөгүй хадгалж буй хэрэглэгчид"
+      subtitle="Одоо алттай хэрэглэгч бүрийн алтандаа сүүлд хийсэн хөдөлгөөнөөс (худалдан авалт, авах/зарах хүсэлт, бэлэг илгээх/хүлээн авах) өнөөдөр хүртэлх хугацаа. Алтны хэмжээ нь одоогийн үлдэгдэл."
+    >
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <Tile label="Одоо алттай" value={formatInt(dm.holders)} sub={g(dm.grams)} />
+        {dm.thresholds.map((t) => (
+          <Tile
+            key={t.label}
+            label={`${t.label} хөдөлгөөнгүй`}
+            value={`${formatInt(t.users)} хүн`}
+            sub={`${share(t.users)} хүн · ${g(t.grams)} (${gShare(t.grams)})`}
+          />
+        ))}
+      </div>
+
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[620px] text-[12px]">
+          <thead>
+            <tr className="border-b border-border-light">
+              <th className={cn(TH, "text-left")}>Сүүлийн хөдөлгөөнөөс хойш</th>
+              <th className={TH}>Хэрэглэгч</th>
+              <th className={TH}>Хувь</th>
+              <th className={TH}>Алт</th>
+              <th className={TH}>Алтны хувь</th>
+              <th className={TH}>Дундаж</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dm.buckets.map((b) => (
+              <tr key={b.label} className="border-b border-border-light/60 last:border-0">
+                <td className={cn(TD, "text-left font-medium text-foreground")}>{b.label}</td>
+                <td className={cn(TD, "text-foreground")}>{formatInt(b.users)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{share(b.users)}</td>
+                <td className={cn(TD, "font-medium text-foreground")}>{g(b.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{gShare(b.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{avg(b.grams, b.users)}</td>
+              </tr>
+            ))}
+            {dm.noRecord.users > 0 && (
+              <tr className="border-b border-border-light/60 last:border-0">
+                <td className={cn(TD, "text-left text-muted-foreground")}>Гүйлгээ олдоогүй</td>
+                <td className={cn(TD, "text-foreground")}>{formatInt(dm.noRecord.users)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{share(dm.noRecord.users)}</td>
+                <td className={cn(TD, "text-foreground")}>{g(dm.noRecord.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{gShare(dm.noRecord.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{avg(dm.noRecord.grams, dm.noRecord.users)}</td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-border-light font-semibold text-foreground">
+              <td className={cn(TD, "text-left")}>Нийт</td>
+              <td className={TD}>{formatInt(dm.holders)}</td>
+              <td className={TD}>100%</td>
+              <td className={TD}>{g(dm.grams)}</td>
+              <td className={TD}>100%</td>
+              <td className={TD}>{avg(dm.grams, dm.holders)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <h4 className="mt-6 text-[13px] font-semibold text-foreground">Алттай хэрэглэгчид аппаа сүүлд хэзээ нээсэн бэ?</h4>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <Tile
+          label="30+ хоног нээгээгүй"
+          value={`${formatInt(away30.users)} хүн`}
+          sub={`${share(away30.users)} · ${g(away30.grams)}`}
+        />
+        <Tile
+          label="90+ хоног нээгээгүй"
+          value={`${formatInt(away90.users)} хүн`}
+          sub={`${share(away90.users)} · ${g(away90.grams)}`}
+        />
+        <Tile
+          label="6+ сар хөдөлгөөнгүй, 90+ хоног нээгээгүй"
+          value={`${formatInt(dm.dormantAndAway.users)} хүн`}
+          sub={`${share(dm.dormantAndAway.users)} · ${g(dm.dormantAndAway.grams)}`}
+        />
+      </div>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[620px] text-[12px]">
+          <thead>
+            <tr className="border-b border-border-light">
+              <th className={cn(TH, "text-left")}>Апп сүүлд нээснээс хойш</th>
+              <th className={TH}>Хэрэглэгч</th>
+              <th className={TH}>Хувь</th>
+              <th className={TH}>Алт</th>
+              <th className={TH}>Алтны хувь</th>
+              <th className={TH}>Үүнээс 6+ сар хөдөлгөөнгүй</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dm.lastOpened.rows.map((r) => (
+              <tr key={r.label} className="border-b border-border-light/60 last:border-0">
+                <td className={cn(TD, "text-left font-medium text-foreground")}>
+                  {r.label === "Бүртгэлгүй" ? `${since}-аас хойш нээгээгүй` : r.label}
+                </td>
+                <td className={cn(TD, "text-foreground")}>{formatInt(r.users)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{share(r.users)}</td>
+                <td className={cn(TD, "font-medium text-foreground")}>{g(r.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>{gShare(r.grams)}</td>
+                <td className={cn(TD, "text-muted-foreground")}>
+                  {formatInt(r.dormant6m)} ({pct(r.dormant6m, r.users, 0)})
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[11px] text-muted-foreground">
+        Апп нээсэн огноог (last_opened_at) {since}-наас эхэлж бүртгэсэн тул түүнээс өмнөх нээлт харагдахгүй.
+        {noneRow && noneRow.users > 0 && (
+          <>
+            {" "}
+            «{since}-аас хойш нээгээгүй» мөрийн {formatInt(noneRow.users)} хэрэглэгч тэр өдрөөс хойш аппаа нээгээгүй
+            эсвэл бүртгэл хийдэггүй хуучин хувилбартай байж болно.
+          </>
+        )}{" "}
+        Хөдөлгөөнд апп нээх, харах орохгүй; зөвхөн алтны гүйлгээ тооцогдоно. Гүйлгээ олдоогүй хэрэглэгчийг сүүлийн
+        мөрөнд 6+ сар хөдөлгөөнгүйд тооцов.
+      </p>
+    </SectionCard>
   );
 }
