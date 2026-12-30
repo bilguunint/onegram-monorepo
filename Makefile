@@ -30,7 +30,7 @@ help:
 	@echo "  make nextjs-start    next start (production server, after build)"
 	@echo "  make nextjs-lint     next lint"
 	@echo "  make nextjs-clean    remove node_modules and .next/out"
-	@echo "  make nextjs-deploy   build + firebase deploy --only hosting:admin-omm-next"
+	@echo "  make nextjs-deploy   Cloud Build image + Cloud Run onegram-admin (admin.999.mn)"
 	@echo ""
 	@echo "Cloud Functions (functions/):"
 	@echo "  make fn-install      npm install"
@@ -101,8 +101,13 @@ nextjs-lint:
 nextjs-clean:
 	rm -rf nextjs-admin/node_modules nextjs-admin/.next nextjs-admin/out
 
+# admin.999.mn → Firebase Hosting (gramm-admin-999) → Cloud Run onegram-admin (asia-southeast1).
+# nextjs-admin/.env.production (git-д ордоггүй) build-д NEXT_PUBLIC_* тохиргоог өгнө.
+ADMIN_IMAGE = asia-southeast1-docker.pkg.dev/grammgold/web/onegram-admin:$(shell git rev-parse --short HEAD)
 nextjs-deploy:
-	cd nextjs-admin && npm run build && firebase deploy --only hosting:admin-omm-next
+	@test -f nextjs-admin/.env.production || (echo "nextjs-admin/.env.production байхгүй" && exit 1)
+	cd nextjs-admin && gcloud builds submit --project grammgold --tag $(ADMIN_IMAGE) .
+	gcloud run deploy onegram-admin --project grammgold --region asia-southeast1 --image $(ADMIN_IMAGE)
 
 # ---------- Cloud Functions ----------
 fn-install:
