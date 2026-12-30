@@ -1,5 +1,6 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const cors = require("cors")({ origin: true });
@@ -299,6 +300,7 @@ async function runAutoVerifyInstallments(lookbackDays = null) {
  * Давтамжийн хязгаарлалтыг алгасаж бүгдийг шалгана.
  */
 exports.initAutoVerifyInstallments = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "1GiB",
   timeoutSeconds: 540,
@@ -323,6 +325,7 @@ exports.initAutoVerifyInstallments = onRequest({
  * Every 30 minutes — sweep the rolling window and credit any missed payments.
  */
 exports.scheduledAutoVerifyInstallments = onSchedule({
+  ...QPAY_EGRESS,
   schedule: "every 30 minutes",
   timeZone: "Asia/Ulaanbaatar",
   region: "asia-northeast1",

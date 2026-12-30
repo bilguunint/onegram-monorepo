@@ -1,4 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const axios = require("axios");
@@ -54,6 +55,7 @@ const MAX_ACTIVE_INSTALLMENTS = 3;
  *     materialise the purchase doc later
  */
 exports.createInstallmentInit = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "512MiB",
   timeoutSeconds: 60,

@@ -1,4 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const {
@@ -18,6 +19,7 @@ const {
  * Idempotent: re-invocations after a successful run no-op.
  */
 exports.treeOrderCallback = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "512MiB",
   timeoutSeconds: 120,

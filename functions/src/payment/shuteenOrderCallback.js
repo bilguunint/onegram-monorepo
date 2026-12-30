@@ -1,4 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const {
@@ -17,6 +18,7 @@ const {
  * Idempotent: нэг удаа амжилттай ажилласны дараа дахин дуудахад no-op.
  */
 exports.shuteenOrderCallback = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "512MiB",
   timeoutSeconds: 120,

@@ -1,4 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const axios = require("axios");
@@ -39,6 +40,7 @@ async function authUid(req) {
  * only after QPay confirms payment.
  */
 exports.createCenterDonation = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "512MiB",
   timeoutSeconds: 60,

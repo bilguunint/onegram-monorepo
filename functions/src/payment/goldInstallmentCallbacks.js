@@ -6,12 +6,13 @@
  * Аюулгүйн тор: autoVerifyInstallments мөн эдгээр төрлийг sweep хийнэ.
  */
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const { getQPayToken, checkQPayPayment } = require("./installmentShared");
 const G = require("./goldInstallmentShared");
 
-const opts = { region: "asia-northeast1", memory: "512MiB", timeoutSeconds: 120 };
+const opts = { ...QPAY_EGRESS, region: "asia-northeast1", memory: "512MiB", timeoutSeconds: 120 };
 
 async function logCallbackError(db, type, req, err, extra) {
   try {

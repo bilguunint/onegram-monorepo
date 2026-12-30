@@ -1,4 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const axios = require("axios");
@@ -26,6 +27,7 @@ async function getClientInfo(db, uid) {
 }
 
 exports.createOrder = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1", // Tokyo - Mongolia-д хамгийн ойр
   memory: "512MiB",
   timeoutSeconds: 120,

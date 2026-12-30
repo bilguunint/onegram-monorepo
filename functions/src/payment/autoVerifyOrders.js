@@ -1,5 +1,6 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const axios = require("axios");
@@ -378,6 +379,7 @@ async function runAutoVerifyOrders(lookbackDays = null) {
  * Manual init — сүүлийн 7 хоногийн pending invoices шалгах (HTTP)
  */
 exports.initAutoVerifyOrders = onRequest({
+  ...QPAY_EGRESS,
   memory: "1GiB",
   timeoutSeconds: 540,
   maxInstances: 1,
@@ -398,6 +400,7 @@ exports.initAutoVerifyOrders = onRequest({
  * 30 минут тутамд ажиллах scheduled function (үргэлж checkpoint-с хойш)
  */
 exports.scheduledAutoVerifyOrders = onSchedule({
+  ...QPAY_EGRESS,
   schedule: "every 30 minutes",
   timeZone: "Asia/Ulaanbaatar",
   memory: "1GiB",

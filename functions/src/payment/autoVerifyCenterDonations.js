@@ -1,5 +1,6 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onRequest } = require("firebase-functions/v2/https");
+const { QPAY_EGRESS } = require("../utils/qpayEgress");
 const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const cors = require("cors")({ origin: true });
@@ -235,6 +236,7 @@ async function runAutoVerifyCenterDonations(lookbackDays = null) {
 
 /** Manual re-check of the last 7 days (HTTP). */
 exports.initAutoVerifyCenterDonations = onRequest({
+  ...QPAY_EGRESS,
   region: "asia-northeast1",
   memory: "512MiB",
   timeoutSeconds: 540,
@@ -257,6 +259,7 @@ exports.initAutoVerifyCenterDonations = onRequest({
 
 /** Every 30 minutes — resume from checkpoint and credit any missed payments. */
 exports.scheduledAutoVerifyCenterDonations = onSchedule({
+  ...QPAY_EGRESS,
   schedule: "every 30 minutes",
   timeZone: "Asia/Ulaanbaatar",
   region: "asia-northeast1",
